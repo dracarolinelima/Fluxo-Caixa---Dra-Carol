@@ -1,13 +1,458 @@
 <!DOCTYPE html>
+
 <html lang="pt-BR">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Caixa — Dra. Caroline</title>
-    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
-  </head>
-  <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.jsx"></script>
-  </body>
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Caixa — Dra. Caroline</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#0d1117;color:#e6edf3;font-family:'DM Sans',system-ui,sans-serif;min-height:100vh;padding-bottom:40px}
+.hdr{background:linear-gradient(135deg,#161b22 0%,#0d1117 100%);border-bottom:1px solid #21262d;padding:20px 20px 0}
+.hdr-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:16px}
+.title{font-size:17px;font-weight:700}
+.subtitle{font-size:11px;color:#8b949e;margin-top:2px}
+.badge{font-size:10px;color:#3fb950;background:#0d2818;border:1px solid #21262d;border-radius:20px;padding:3px 10px;opacity:0.4;transition:opacity 0.3s}
+.badge.active{opacity:1}
+.tabs{display:flex;overflow-x:auto;margin-top:8px}
+.tab{padding:10px 12px;font-size:11px;font-weight:600;cursor:pointer;border:none;background:transparent;color:#8b949e;border-bottom:2px solid transparent;white-space:nowrap;font-family:inherit}
+.tab.active{color:#58a6ff;border-bottom-color:#58a6ff}
+.body{padding:16px}
+.card{background:#161b22;border:1px solid #21262d;border-radius:12px;padding:16px;margin-bottom:12px}
+.card-title{font-size:11px;font-weight:700;color:#8b949e;letter-spacing:1px;text-transform:uppercase;margin-bottom:12px}
+.big-num{font-size:26px;font-weight:800}
+.small{font-size:11px;color:#8b949e;margin-top:4px}
+.progress-bar{background:#21262d;border-radius:99px;height:8px;overflow:hidden;margin-top:8px}
+.progress-fill{height:100%;border-radius:99px;transition:width 0.5s}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.mini-card{background:#0d1117;border:1px solid #21262d;border-radius:10px;padding:12px 14px}
+.mini-num{font-size:15px;font-weight:700}
+.mini-label{font-size:10px;color:#8b949e;margin-top:2px}
+.inp{width:100%;background:#0d1117;border:1px solid #30363d;border-radius:8px;padding:10px 12px;color:#e6edf3;font-size:13px;outline:none;font-family:inherit;margin-bottom:8px}
+select.inp{cursor:pointer}
+.lbl{font-size:11px;color:#8b949e;margin-bottom:4px}
+.btn{border:none;border-radius:8px;padding:10px 18px;color:#fff;font-weight:700;font-size:13px;cursor:pointer;width:100%;margin-top:8px;font-family:inherit}
+.btn-sm{border:none;border-radius:6px;padding:5px 10px;color:#fff;font-weight:600;font-size:11px;cursor:pointer;font-family:inherit}
+.row{display:flex;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid #21262d}
+.tag{border-radius:4px;padding:2px 7px;font-size:10px;font-weight:600}
+.conta-row{display:flex;align-items:flex-start;gap:10px;padding:12px 0;border-bottom:1px solid #21262d;transition:opacity 0.2s}
+.conta-row.pago{opacity:0.4}
+.chk{width:22px;height:22px;border-radius:6px;border:2px solid #30363d;background:transparent;display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;margin-top:2px;transition:all 0.2s}
+.chk.checked{border-color:#3fb950;background:#3fb950}
+.prio-header{font-size:12px;font-weight:700;margin-bottom:8px;padding-top:4px}
+.page{display:none}
+.page.active{display:block}
+.moacyr-card{cursor:pointer;transition:all 0.2s}
+.action-item{font-size:12px;padding:5px 0;border-bottom:1px solid #21262d}
+</style>
+</head>
+<body>
+
+<div class="hdr">
+  <div class="hdr-top">
+    <div>
+      <div class="title">💊 Caixa — Dra. Caroline</div>
+      <div class="subtitle">Maio 2026 · salva automático</div>
+    </div>
+    <div class="badge" id="badge">salvo</div>
+  </div>
+  <div class="tabs">
+    <button class="tab active" onclick="showTab('painel')">Painel</button>
+    <button class="tab" onclick="showTab('entradas')">+ Entrada</button>
+    <button class="tab" onclick="showTab('sinais')">🔔 Sinais</button>
+    <button class="tab" onclick="showTab('saidas')">− Saída</button>
+    <button class="tab" onclick="showTab('contas')">Contas</button>
+    <button class="tab" onclick="showTab('resumo')">Resumo</button>
+  </div>
+</div>
+
+<div class="body">
+  <div id="painel" class="page active"></div>
+  <div id="entradas" class="page"></div>
+  <div id="sinais" class="page"></div>
+  <div id="saidas" class="page"></div>
+  <div id="contas" class="page"></div>
+  <div id="resumo" class="page"></div>
+</div>
+
+<script>
+const KEY = 'caroline_v4';
+const META = 39720;
+const MOACYR_VAL = 5280;
+const CAIXA_INICIAL = 12704.43;
+
+const CONTAS = [
+  {id:'darf1',nome:'DARF eSocial 1',valor:5757.64,vence:'2026-05-04',prio:1,tag:'fiscal',obs:'✅ Parcelado'},
+  {id:'darf2',nome:'DARF eSocial 2',valor:3472.05,vence:'2026-05-04',prio:1,tag:'fiscal',obs:'✅ Parcelado'},
+  {id:'esocial_p1',nome:'eSocial Edi — parcela 1/12',valor:594,vence:'2026-05-08',prio:1,tag:'fiscal',obs:'✅ Parcelado hoje'},
+  {id:'edi_sal',nome:'Salário Edi',valor:3000,vence:'2026-05-07',prio:1,tag:'pessoal',obs:'5º dia útil'},
+  {id:'itau_black',nome:'Cartão Itaú Black',valor:13600,vence:'2026-05-09',prio:1,tag:'cartão',obs:'Negociar urgente'},
+  {id:'light',nome:'Light energia',valor:800,vence:'2026-05-08',prio:1,tag:'casa',obs:''},
+  {id:'ipanema',nome:'Sala Ipanema',valor:1800,vence:'2026-05-05',prio:1,tag:'consultório',obs:''},
+  {id:'barra_sub',nome:'Sublocação Barra',valor:1829.69,vence:'2026-05-05',prio:1,tag:'consultório',obs:'✅ PAGO HOJE'},
+  {id:'bradesco',nome:'Bradesco (abr+mai)',valor:4024.90,vence:'2026-05-13',prio:1,tag:'saúde',obs:'Abril não pago'},
+  {id:'keliane',nome:'Faxineira Keliane',valor:517,vence:'2026-05-10',prio:2,tag:'casa',obs:''},
+  {id:'amigo',nome:'Amigo App',valor:1056,vence:'2026-05-05',prio:2,tag:'sistema',obs:'Atrasado'},
+  {id:'moigami',nome:'Moigami CRM',valor:898,vence:'2026-05-05',prio:2,tag:'sistema',obs:'Atrasado'},
+  {id:'personal_pai',nome:'Personal do pai',valor:480,vence:'2026-05-15',prio:2,tag:'família',obs:''},
+  {id:'darf_edi',nome:'DARF Edi maio',valor:1089,vence:'2026-05-19',prio:2,tag:'fiscal',obs:''},
+  {id:'juridico',nome:'Assessoria Jurídica',valor:605,vence:'2026-05-25',prio:2,tag:'admin',obs:''},
+  {id:'etico',nome:'Ético Contabilidade',valor:170,vence:'2026-05-05',prio:2,tag:'admin',obs:''},
+  {id:'consorcio',nome:'Consórcio',valor:1253,vence:'2026-05-10',prio:2,tag:'financeiro',obs:''},
+  {id:'itau_azul',nome:'Itaú Azul',valor:13789.95,vence:'2026-05-20',prio:2,tag:'dívida',obs:'Quitar por R$8.116 c/ Moacyr'},
+  {id:'santander',nome:'Santander rotativo',valor:5845.17,vence:'2026-05-15',prio:2,tag:'dívida',obs:'47x R$141 ou quitar c/ Moacyr'},
+  {id:'fgts',nome:'FGTS Edi — parcelar',valor:2033,vence:'2026-05-10',prio:2,tag:'fiscal',obs:'fgtsdigital.sistema.gov.br'},
+  {id:'barra_alug',nome:'Sala Barra aluguel',valor:1800,vence:'2026-05-30',prio:2,tag:'consultório',obs:''},
+  {id:'barra_cond',nome:'Barra cond+água+taxas',valor:1869,vence:'2026-05-30',prio:2,tag:'consultório',obs:''},
+  {id:'prevent',nome:'Prevent Senior (abr+mai)',valor:1402.40,vence:'2026-05-30',prio:2,tag:'família',obs:'Abril não pago'},
+  {id:'psicologa',nome:'Psicóloga',valor:1000,vence:'2026-05-01',prio:2,tag:'pessoal',obs:'Pagar com Moacyr'},
+  {id:'carne_fev',nome:'Carnê Leão Fev/26',valor:810.86,vence:'2026-05-31',prio:3,tag:'fiscal',obs:'Quitar com Moacyr'},
+  {id:'carne_mar',nome:'Carnê Leão Mar/26',valor:7394.02,vence:'2026-05-31',prio:3,tag:'fiscal',obs:'Parcelar no e-CAC'},
+  {id:'parcel1',nome:'Parcelamento Receita 1',valor:355.70,vence:'2026-05-29',prio:3,tag:'fiscal',obs:'Em andamento'},
+  {id:'parcel2',nome:'Parcelamento Receita 2',valor:425.46,vence:'2026-05-29',prio:3,tag:'fiscal',obs:'Em andamento'},
+  {id:'parcel3',nome:'Parcelamento Receita 3',valor:264.20,vence:'2026-05-29',prio:3,tag:'fiscal',obs:'Em andamento'},
+];
+
+const TAG_COLORS = {fiscal:'#f85149',cartão:'#f85149',dívida:'#f85149',consultório:'#58a6ff',sistema:'#58a6ff',admin:'#58a6ff',saúde:'#3fb950',pessoal:'#3fb950',família:'#3fb950',casa:'#d29922',financeiro:'#d29922'};
+const PARCELAMENTOS = [{nome:'Receita 1',p:355.70,r:53},{nome:'Receita 2',p:425.46,r:41},{nome:'Receita 3',p:264.20,r:34},{nome:'eSocial Edi',p:594,r:12}];
+const RESUMO_ITEMS = [
+  {ok:true,txt:'Barra paga — R$ 1.829,69'},
+  {ok:true,txt:'eSocial Edi parcelado — 12x de R$ 594'},
+  {ok:true,txt:'Pró-labore: Nubank Caixinha Turbo (R$ 700)'},
+  {ok:true,txt:'Caxias novo: Daiane Dias, quarta, R$ 2.000'},
+  {ok:false,txt:'FGTS Edi — parcelar em fgtsdigital.sistema.gov.br'},
+  {ok:false,txt:'Carnê Leão Mar — parcelar no e-CAC'},
+  {ok:false,txt:'Santander/Itaú — quitar quando Moacyr entrar'},
+  {ok:false,txt:'Itaú Black R$ 13.600 — negociar parcelamento'},
+];
+const REGRAS = [
+  'Pró-labore: R$ 1.000 todo dia 1 na Caixinha Turbo',
+  'Máximo 4 cortesias por mês',
+  'Meta = faturamento, não volume de consultas',
+  'Histeroscopia só em Ipanema',
+  'Caxias novo: Daiane Dias, quarta, sem injetáveis',
+  'Santander/Itaú: quitar assim que Moacyr entrar',
+];
+
+function load(){try{const s=localStorage.getItem(KEY);return s?JSON.parse(s):{e:[],s:[],sa:[],p:{},m:false}}catch{return{e:[],s:[],sa:[],p:{},m:false}}}
+function save(st){try{localStorage.setItem(KEY,JSON.stringify(st));showBadge()}catch{}}
+function showBadge(){const b=document.getElementById('badge');b.classList.add('active');b.textContent='✓ salvo';setTimeout(()=>{b.classList.remove('active');b.textContent='salvo'},1200)}
+
+let ST = load();
+
+const fmt = v => v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const fmtD = s => new Date(s+'T12:00:00').toLocaleDateString('pt-BR');
+const today = () => new Date().toISOString().split('T')[0];
+
+function totals(){
+  const totalE = ST.e.reduce((s,x)=>s+x.v,0) + (ST.m?MOACYR_VAL:0);
+  const totalS = ST.s.reduce((s,x)=>s+x.v,0);
+  const totalSa = ST.sa.reduce((s,x)=>s+x.v,0);
+  const saldo = CAIXA_INICIAL + totalE - totalSa;
+  const pct = Math.min(((totalE+totalS)/META)*100,100);
+  const falta = Math.max(META-totalE-totalS,0);
+  const totalC = CONTAS.reduce((s,c)=>s+c.valor,0);
+  const totalP = CONTAS.filter(c=>ST.p[c.id]).reduce((s,c)=>s+c.valor,0);
+  const totalParc = PARCELAMENTOS.reduce((s,p)=>s+p.p,0);
+  return {totalE,totalS,totalSa,saldo,pct,falta,totalC,totalP,totalParc};
+}
+
+function showTab(id){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  const tabs=['painel','entradas','sinais','saidas','contas','resumo'];
+  document.querySelectorAll('.tab')[tabs.indexOf(id)].classList.add('active');
+  render();
+}
+
+function render(){
+  const t = totals();
+  renderPainel(t);
+  renderEntradas(t);
+  renderSinais(t);
+  renderSaidas(t);
+  renderContas(t);
+  renderResumo(t);
+}
+
+function renderPainel(t){
+  const pColor = t.pct>=100?'#3fb950':t.pct>=60?'#d29922':'#f85149';
+  document.getElementById('painel').innerHTML = `
+    <div class="card">
+      <div class="card-title">Saldo disponível agora</div>
+      <div class="big-num" style="color:${t.saldo>=0?'#3fb950':'#f85149'}">${fmt(t.saldo)}</div>
+      <div class="small">Caixa R$ 12.704 + entradas − saídas</div>
+    </div>
+    <div class="card">
+      <div class="card-title">Meta consultório — maio</div>
+      <div style="display:flex;justify-content:space-between;align-items:flex-end">
+        <div>
+          <div class="big-num" style="color:#58a6ff">${fmt(t.totalE)}</div>
+          <div class="small">confirmado · meta ${fmt(META)}</div>
+        </div>
+        <div style="text-align:right">
+          <div style="font-size:20px;font-weight:800;color:#d29922">${Math.round(t.pct)}%</div>
+          ${t.totalS>0?`<div style="font-size:10px;color:#bc8cff">+${fmt(t.totalS)} sinais</div>`:''}
+        </div>
+      </div>
+      <div class="progress-bar"><div class="progress-fill" style="width:${t.pct}%;background:${pColor}"></div></div>
+      ${t.falta>0?`<div style="font-size:12px;color:#d29922;margin-top:8px">Faltam ${fmt(t.falta)}</div>`:''}
+    </div>
+    <div class="card moacyr-card" style="background:${ST.m?'#0d2818':'#161b22'};border-color:${ST.m?'#3fb950':'#21262d'}" onclick="toggleMoacyr()">
+      <div style="display:flex;align-items:center;gap:10px">
+        <div class="chk ${ST.m?'checked':''}">${ST.m?'✓':''}</div>
+        <div>
+          <div style="font-size:13px;font-weight:600">Moacyr entrou — R$ 5.280</div>
+          <div style="font-size:11px;color:#8b949e">Marcar quando cair → pagar Santander + Itaú</div>
+        </div>
+      </div>
+    </div>
+    <div class="grid2">
+      ${[[fmt(t.totalE),'Entradas confirmadas','#3fb950'],[fmt(t.totalS),'Sinais aguardando','#bc8cff'],[fmt(t.totalP),'Contas pagas','#d29922'],[fmt(t.totalC-t.totalP),'Em aberto','#f85149']].map(([v,l,c])=>`
+        <div class="mini-card"><div class="mini-num" style="color:${c}">${v}</div><div class="mini-label">${l}</div></div>
+      `).join('')}
+    </div>
+    <div class="card" style="background:#0d1117;border-color:#d29922">
+      <div style="font-size:11px;font-weight:700;color:#d29922;margin-bottom:8px">⚡ PRÓXIMAS AÇÕES</div>
+      ${[
+        {t:'Parcelar FGTS Edi — fgtsdigital.sistema.gov.br',u:true},
+        {t:'Parcelar carnê leão mar/26 no e-CAC',u:true},
+        {t:'Quitar Santander + Itaú Azul quando Moacyr entrar',u:false},
+        {t:'Negociar Itaú Black R$ 13.600 — vence dia 09',u:false},
+      ].map(a=>`<div class="action-item" style="color:${a.u?'#f85149':'#8b949e'}">${a.u?'🔴':'🟡'} ${a.t}</div>`).join('')}
+    </div>
+  `;
+}
+
+function toggleMoacyr(){ST.m=!ST.m;save(ST);render()}
+
+function renderEntradas(t){
+  document.getElementById('entradas').innerHTML = `
+    <div class="card">
+      <div class="card-title">Registrar entrada</div>
+      <div class="lbl">Descrição</div>
+      <input class="inp" id="e_desc" placeholder="Ex: Consulta Márcia, DIU Ana...">
+      <div class="lbl">Valor (R$)</div>
+      <input class="inp" id="e_val" type="number" placeholder="0,00">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+        <div>
+          <div class="lbl">Tipo</div>
+          <select class="inp" id="e_tipo">
+            <option value="consulta">Consulta</option>
+            <option value="diu_implanon">DIU / Implanon</option>
+            <option value="histeroscopia">Histeroscopia</option>
+            <option value="protocolo">Protocolo</option>
+            <option value="trh">TRH / Sotopelle</option>
+            <option value="moacyr">Moacyr</option>
+            <option value="outro">Outro</option>
+          </select>
+        </div>
+        <div>
+          <div class="lbl">Data</div>
+          <input class="inp" id="e_data" type="date" value="${today()}">
+        </div>
+      </div>
+      <button class="btn" style="background:#3fb950" onclick="addEntrada()">+ Registrar entrada</button>
+    </div>
+    <div class="card">
+      <div class="card-title">Histórico — ${fmt(t.totalE)}</div>
+      ${ST.e.length===0?'<div style="color:#8b949e;font-size:13px">Nenhuma entrada ainda.</div>':''}
+      ${[...ST.e].reverse().map(x=>`
+        <div class="row">
+          <div style="flex:1">
+            <div style="font-size:13px;font-weight:600">${x.d}</div>
+            <div style="font-size:10px;color:#8b949e">${fmtD(x.dt)} · <span class="tag" style="background:#3fb95022;color:#3fb950">${x.t}</span></div>
+          </div>
+          <div style="color:#3fb950;font-weight:700;font-size:14px;margin-right:8px">+${fmt(x.v)}</div>
+          <span style="color:#f85149;cursor:pointer;font-size:16px" onclick="delEntrada(${x.id})">×</span>
+        </div>
+      `).join('')}
+    </div>
+  `;
+}
+
+function addEntrada(){
+  const d=document.getElementById('e_desc').value;
+  const v=parseFloat(document.getElementById('e_val').value);
+  const t=document.getElementById('e_tipo').value;
+  const dt=document.getElementById('e_data').value;
+  if(!d||!v)return;
+  ST.e.push({id:Date.now(),d,v,t,dt});
+  save(ST);render();
+}
+function delEntrada(id){ST.e=ST.e.filter(x=>x.id!==id);save(ST);render()}
+
+function renderSinais(t){
+  document.getElementById('sinais').innerHTML = `
+    <div class="card" style="border-color:#bc8cff">
+      <div style="font-size:12px;color:#bc8cff;font-weight:700;margin-bottom:4px">🔔 Para que serve?</div>
+      <div style="font-size:12px;color:#8b949e">Registre sinais recebidos antes do procedimento. Quando realizar, toque em ✓ para converter.</div>
+    </div>
+    <div class="card">
+      <div class="card-title">Registrar sinal</div>
+      <div class="lbl">Paciente + procedimento</div>
+      <input class="inp" id="s_desc" placeholder="Ex: Sinal histeroscopia Ana Lima">
+      <div class="lbl">Valor do sinal (R$)</div>
+      <input class="inp" id="s_val" type="number" placeholder="Ex: 350">
+      <div class="lbl">Data</div>
+      <input class="inp" id="s_data" type="date" value="${today()}">
+      <button class="btn" style="background:#bc8cff" onclick="addSinal()">🔔 Registrar sinal</button>
+    </div>
+    <div class="card">
+      <div class="card-title">Sinais em aberto — ${fmt(t.totalS)}</div>
+      ${ST.s.length===0?'<div style="color:#8b949e;font-size:13px">Nenhum sinal registrado.</div>':''}
+      ${[...ST.s].reverse().map(x=>`
+        <div class="row">
+          <div style="flex:1">
+            <div style="font-size:13px;font-weight:600">${x.d}</div>
+            <div style="font-size:10px;color:#8b949e">${fmtD(x.dt)}</div>
+          </div>
+          <div style="color:#bc8cff;font-weight:700;font-size:13px;margin-right:8px">${fmt(x.v)}</div>
+          <button class="btn-sm" style="background:#3fb950;margin-right:6px" onclick="convSinal(${x.id})">✓ virou</button>
+          <span style="color:#f85149;cursor:pointer;font-size:16px" onclick="delSinal(${x.id})">×</span>
+        </div>
+      `).join('')}
+    </div>
+  `;
+}
+
+function addSinal(){
+  const d=document.getElementById('s_desc').value;
+  const v=parseFloat(document.getElementById('s_val').value);
+  const dt=document.getElementById('s_data').value;
+  if(!d||!v)return;
+  ST.s.push({id:Date.now(),d,v,dt});
+  save(ST);render();
+}
+function convSinal(id){
+  const x=ST.s.find(s=>s.id===id);
+  if(!x)return;
+  ST.s=ST.s.filter(s=>s.id!==id);
+  ST.e.push({id:Date.now(),d:'[✓] '+x.d,v:x.v,t:'convertido',dt:x.dt});
+  save(ST);render();
+}
+function delSinal(id){ST.s=ST.s.filter(x=>x.id!==id);save(ST);render()}
+
+function renderSaidas(t){
+  document.getElementById('saidas').innerHTML = `
+    <div class="card">
+      <div class="card-title">Registrar saída avulsa</div>
+      <div class="lbl">Descrição</div>
+      <input class="inp" id="sa_desc" placeholder="Ex: farmácia, Uber...">
+      <div class="lbl">Valor (R$)</div>
+      <input class="inp" id="sa_val" type="number" placeholder="0,00">
+      <div class="lbl">Data</div>
+      <input class="inp" id="sa_data" type="date" value="${today()}">
+      <button class="btn" style="background:#f85149" onclick="addSaida()">− Registrar saída</button>
+    </div>
+    <div class="card">
+      <div class="card-title">Saídas — ${fmt(t.totalSa)}</div>
+      ${ST.sa.length===0?'<div style="color:#8b949e;font-size:13px">Nenhuma saída ainda.</div>':''}
+      ${[...ST.sa].reverse().map(x=>`
+        <div class="row">
+          <div style="flex:1">
+            <div style="font-size:13px;font-weight:600">${x.d}</div>
+            <div style="font-size:10px;color:#8b949e">${fmtD(x.dt)}</div>
+          </div>
+          <div style="color:#f85149;font-weight:700;font-size:14px;margin-right:8px">−${fmt(x.v)}</div>
+          <span style="color:#f85149;cursor:pointer;font-size:16px" onclick="delSaida(${x.id})">×</span>
+        </div>
+      `).join('')}
+    </div>
+  `;
+}
+
+function addSaida(){
+  const d=document.getElementById('sa_desc').value;
+  const v=parseFloat(document.getElementById('sa_val').value);
+  const dt=document.getElementById('sa_data').value;
+  if(!d||!v)return;
+  ST.sa.push({id:Date.now(),d,v,dt});
+  save(ST);render();
+}
+function delSaida(id){ST.sa=ST.sa.filter(x=>x.id!==id);save(ST);render()}
+
+function renderContas(t){
+  const prioLabel={1:'🔴 Máxima',2:'🟡 Importante',3:'🟠 Pode esperar'};
+  const prioColor={1:'#f85149',2:'#d29922',3:'#58a6ff'};
+  document.getElementById('contas').innerHTML = `
+    <div class="card" style="background:#0d1117;border-color:#f85149">
+      <div style="font-size:12px;color:#f85149;font-weight:700">⚠️ Total em aberto: ${fmt(t.totalC-t.totalP)}</div>
+      <div style="font-size:11px;color:#8b949e;margin-top:4px">Toque para marcar como pago. Fica salvo.</div>
+    </div>
+    <div class="card" style="border-color:#d29922">
+      <div style="font-size:11px;font-weight:700;color:#d29922;margin-bottom:8px">📋 PARCELAMENTOS — ${fmt(t.totalParc)}/mês</div>
+      ${PARCELAMENTOS.map(p=>`
+        <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #21262d;font-size:12px">
+          <span style="color:#8b949e">${p.nome}</span>
+          <span style="color:#d29922;font-weight:700">${fmt(p.p)} · ${p.r}x</span>
+        </div>
+      `).join('')}
+    </div>
+    ${[1,2,3].map(prio=>`
+      <div style="margin-bottom:20px">
+        <div class="prio-header" style="color:${prioColor[prio]}">${prioLabel[prio]}</div>
+        <div class="card">
+          ${CONTAS.filter(c=>c.prio===prio).sort((a,b)=>a.vence.localeCompare(b.vence)).map(c=>{
+            const pago=!!ST.p[c.id];
+            const tc=TAG_COLORS[c.tag]||'#8b949e';
+            return `
+              <div class="conta-row ${pago?'pago':''}">
+                <div class="chk ${pago?'checked':''}" onclick="togglePago('${c.id}')">${pago?'✓':''}</div>
+                <div style="flex:1">
+                  <div style="font-size:13px;font-weight:600;text-decoration:${pago?'line-through':'none'}">${c.nome}</div>
+                  <div style="display:flex;gap:6px;margin-top:4px;flex-wrap:wrap;align-items:center">
+                    <span class="tag" style="background:${tc}22;color:${tc}">${c.tag}</span>
+                    <span style="font-size:10px;color:#8b949e">vence ${fmtD(c.vence)}</span>
+                    ${c.obs?`<span style="font-size:10px;color:${c.obs.startsWith('✅')?'#3fb950':'#d29922'}">${c.obs}</span>`:''}
+                  </div>
+                </div>
+                <div style="font-weight:700;font-size:13px;color:${pago?'#3fb950':'#e6edf3'};flex-shrink:0;margin-left:8px">${fmt(c.valor)}</div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      </div>
+    `).join('')}
+  `;
+}
+
+function togglePago(id){ST.p[id]=!ST.p[id];save(ST);render()}
+
+function renderResumo(t){
+  document.getElementById('resumo').innerHTML = `
+    <div class="card" style="border-color:#3fb950">
+      <div style="font-size:13px;font-weight:700;color:#3fb950;margin-bottom:12px">O QUE FOI RESOLVIDO — 05/05</div>
+      ${RESUMO_ITEMS.map(r=>`
+        <div style="display:flex;gap:10px;padding:8px 0;border-bottom:1px solid #21262d">
+          <div style="font-size:15px">${r.ok?'✅':'⏳'}</div>
+          <div style="font-size:13px;color:${r.ok?'#e6edf3':'#8b949e'}">${r.txt}</div>
+        </div>
+      `).join('')}
+    </div>
+    <div class="card">
+      <div style="font-size:13px;font-weight:700;color:#d29922;margin-bottom:12px">📌 REGRAS DEFINIDAS</div>
+      ${REGRAS.map(r=>`<div style="font-size:12px;color:#e6edf3;padding:7px 0;border-bottom:1px solid #21262d">· ${r}</div>`).join('')}
+    </div>
+    <div class="card">
+      <div style="font-size:13px;font-weight:700;color:#58a6ff;margin-bottom:12px">📊 PARCELAMENTOS — ${fmt(t.totalParc)}/mês</div>
+      ${PARCELAMENTOS.map(p=>`
+        <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #21262d;font-size:12px">
+          <span style="color:#8b949e">${p.nome}</span>
+          <span style="color:#e6edf3;font-weight:700">${fmt(p.p)}/mês · ${p.r}x</span>
+        </div>
+      `).join('')}
+      <div style="display:flex;justify-content:space-between;padding:10px 0;font-size:13px;font-weight:700">
+        <span>Total mensal</span><span style="color:#f85149">${fmt(t.totalParc)}/mês</span>
+      </div>
+    </div>
+  `;
+}
+
+render();
+</script>
+
+</body>
 </html>
